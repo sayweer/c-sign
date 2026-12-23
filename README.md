@@ -13,7 +13,7 @@ No transaction. No fee. The account's own rules decide.
 [![Spec](https://img.shields.io/badge/draft%20SEP-v0.0.3-0b7a55)](docs/SPEC.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-[Live demo](https://c-sign-demo.vercel.app) · [Specification](docs/SPEC.md) · [Library docs](packages/c-sign/README.md) · [Quickstart](examples/quickstart) · [SEP discussion](https://github.com/stellar/stellar-protocol/discussions/2045)
+[Live demo](https://c-sign-demo.vercel.app) · [Specification](docs/SPEC.md) · [Library docs](packages/c-sign/README.md) · [Quickstart](examples/quickstart) · [Next.js example](examples/nextjs) · [SEP discussion](https://github.com/stellar/stellar-protocol/discussions/2045)
 
 </div>
 
@@ -119,7 +119,7 @@ export const request = (account: string, message: SignedMessage) =>
 | `invalid` | A check failed, or the account rejected the signature | Refuse |
 | `inconclusive` | The check could not be completed, for example after an RPC failure | Refuse; retrying is fine |
 
-To see the whole flow on testnet, run [examples/quickstart](examples/quickstart): a server and a terminal wallet that creates a smart account and signs in. The [library documentation](packages/c-sign/README.md) covers wallet integration, shared nonce stores and recovery-key checks.
+To see the whole flow on testnet, run [examples/quickstart](examples/quickstart): a server and a terminal wallet that creates a smart account and signs in. [examples/nextjs](examples/nextjs) does the server side in Next.js route handlers, with a session cookie. The [library documentation](packages/c-sign/README.md) covers wallet integration, shared nonce stores and recovery-key checks.
 
 ## Supported accounts
 
@@ -196,6 +196,7 @@ packages/c-sign/        TypeScript library, testnet experiments, vector generato
 packages/kit-compat/    compatibility tests with passkey-kit on stellar-sdk 16
 apps/demo/              passkey sign-in demo (Vite, React, Vercel functions)
 examples/quickstart/    sign-in on testnet, end to end
+examples/nextjs/        the same sign-in in Next.js route handlers, with a session
 experiments/contracts/  contracts used only in the experiments
 vectors/                test vectors
 deployments/, scripts/  deployed ids and deployment scripts

@@ -56,8 +56,12 @@ async function signIn(account: string, key: OzEd25519Key): Promise<string> {
   return encodeEntry(signed);
 }
 
-const post = async (body: { signature: string; address?: string; message?: SignedMessage }) =>
-  (await fetch(`${SERVER}/verify`, { method: "POST", body: JSON.stringify(body) })).json();
+const post = async (body: { signature: string; address?: string; message?: SignedMessage }) => {
+  const response = await fetch(`${SERVER}/verify`, { method: "POST", body: JSON.stringify(body) });
+  // A server that starts a session (examples/nextjs) sets a cookie; show it so it can be reused.
+  const cookie = response.headers.get("set-cookie")?.split(";")[0];
+  return { ...(await response.json()), ...(cookie ? { cookie } : {}) };
+};
 
 const key: OzEd25519Key = { keypair: Keypair.random(), verifierId: OZ_ED25519_VERIFIER };
 console.log("Creating a testnet smart account...");

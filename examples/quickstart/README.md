@@ -21,7 +21,7 @@ The last line is a `G…` account signing the same kind of challenge with SEP-53
 
 ## Using it in your app
 
-- `app.ts` exports `challenge()` and `verify(request)`, plain `(Request) => Response` handlers. Mount them in Next.js route handlers, Hono, Bun, Deno or Workers, and set your session where the comment says.
+- `app.ts` exports `challenge()` and `verify(request)`, plain `(Request) => Response` handlers. Mount them in Next.js route handlers ([examples/nextjs](../nextjs) does this, with a session cookie), Hono, Bun, Deno or Workers, and set your session where the comment says.
 - Set `DOMAIN` to your own host (lower-case, port only if not 443). It must come from configuration, never from the request.
 - `MemoryNonceStore` works for one process. With several instances or serverless functions, use a shared `NonceStore` ([Redis example](../../packages/c-sign/README.md#sign-someone-in)).
 - In the browser, the wallet step is a passkey: see `signMessageWithPasskeyKit` in the [library README](../../packages/c-sign/README.md#in-a-wallet) and the [demo source](../../apps/demo/src/lib/wallet.ts).
