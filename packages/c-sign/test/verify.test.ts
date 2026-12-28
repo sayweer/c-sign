@@ -9,6 +9,7 @@ import {
   REFERENCE_WASM_HASH,
   verifyMessage,
   verifySignIn,
+  withSignature,
   type NonceStore,
   type SignedMessage,
 } from "../src/index.js";
@@ -55,11 +56,17 @@ describe("verifyMessage, offline rules", () => {
   });
 
   it("applies the size limits before decoding", async () => {
-    const tooLong = await verify("A".repeat(21852));
-    expect(tooLong.reason).toMatch(/longer than 21848/);
-    const tooLarge = await verify(Buffer.alloc(16385).toString("base64"));
-    expect(tooLarge.reason).toMatch(/larger than 16384/);
+    const tooLong = await verify("A".repeat(87388));
+    expect(tooLong.reason).toMatch(/longer than 87384/);
+    const tooLarge = await verify(Buffer.alloc(65537).toString("base64"));
+    expect(tooLarge.reason).toMatch(/larger than 65536/);
     expect(stepStatus(tooLarge, "decode")).toBe("fail");
+  });
+
+  it("decodes an entry with several post-quantum signatures", async () => {
+    // Five ML-DSA-87 passkeys take about 38 500 bytes of the entry.
+    const r = await verify(encodeEntry(withSignature(entry(), xdr.ScVal.scvBytes(new Uint8Array(38_500)))));
+    expect(stepStatus(r, "decode")).toBe("pass");
   });
 
   it("rejects a call to another function", async () => {

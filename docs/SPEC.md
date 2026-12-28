@@ -6,8 +6,8 @@ Title: Signed Messages for Contract Accounts
 Author: Seyit (@sayweer)
 Status: Draft
 Created: 2026-09-25
-Updated: 2026-12-20
-Version: 0.0.3
+Updated: 2026-12-29
+Version: 0.0.4
 Discussion: https://github.com/stellar/stellar-protocol/discussions/2045
 ```
 
@@ -69,7 +69,7 @@ The signature is a `SorobanAuthorizationEntry` in which the account authorizes o
 - Wallets and RPs MUST reject keys not listed for the declared `version`.
 - `domain` is the host of the requesting `https` origin (RFC 3986): lower case, internationalized labels as A-labels (RFC 5890), no trailing dot, followed by `:port` only when the port is not 443. It has no scheme, userinfo or path.
 - String values, including elements of `resources`, MUST be valid UTF-8 and MUST NOT contain control characters (General Category Cc), line or paragraph separators (Zl, Zp) or code points with the Default_Ignorable_Code_Point property, which include bidirectional controls and zero-width characters. Wallets and RPs MUST reject such messages, not strip the characters.
-- Size: `statement` MUST NOT exceed 1024 bytes, the XDR-encoded `msg` 2048 bytes and the XDR-encoded entry 16384 bytes. These limits are a display and transport choice, not host limits ([EXPERIMENTS.md](https://github.com/sayweer/c-sign/blob/main/docs/EXPERIMENTS.md), S1 and S2).
+- Size: `statement` MUST NOT exceed 1024 bytes, the XDR-encoded `msg` 2048 bytes and the XDR-encoded entry 65536 bytes. One post-quantum signer (ML-DSA-87, public key and signature) takes about 7.7 KB of the entry, so the entry limit leaves room for several and an entry may not fit in an HTTP header. These limits are a display and transport choice, not host limits ([EXPERIMENTS.md](https://github.com/sayweer/c-sign/blob/main/docs/EXPERIMENTS.md), S1 and S2).
 - A signed `msg` is readable by anyone who holds the signature and MUST NOT contain secrets.
 - The verifier never reads `msg`. New optional keys in later versions do not change the reference Wasm or its hash.
 
@@ -116,7 +116,7 @@ A signature is exactly one entry. Accounts whose `__check_auth` needs authorizat
 
 The RP receives `address`, `msg` and the signed entry, and knows its own domains (from its configuration, not from the request), the nonces it issued and the list of accepted verifier Wasm hashes. The result is `valid`, `invalid` or `inconclusive`. `valid` means that, at the ledger the simulation ran on, the account's authorization logic accepted the entry for this call; it does not identify the signer or rule that authorized it. `inconclusive` means the RP could not decide: an RPC failure, missing diagnostic events, an unreadable or archived verifier instance, or any other unexpected simulation result. A failed check in steps 1 to 5 is `invalid` unless the step says otherwise. An RP MUST NOT authenticate, grant access or record consent on a result other than `valid`; it MAY retry an `inconclusive` one. Archived account or policy entries do not make a result `inconclusive`; the simulation restores them.
 
-1. Decode the entry. A base64 string longer than 21848 characters, a decoded entry longer than 16384 bytes or malformed XDR is `invalid`. The lengths are checked before XDR decoding, and no RPC call is made in these cases.
+1. Decode the entry. A base64 string longer than 87384 characters, a decoded entry longer than 65536 bytes or malformed XDR is `invalid`. The lengths are checked before XDR decoding, and no RPC call is made in these cases.
 2. Check §4 items 1 to 3, and that `signature_expiration_ledger` is not lower than the RPC's latest ledger. The host enforces the upper bound of §4 item 4 during step 6. For sign-in, an RP SHOULD also reject an entry that expires more than 17280 ledgers (about one day) after the latest ledger.
 3. Rebuild the expected root invocation from `(verifier instance, address, msg)` and compare it byte for byte with the received one. Never trust the received invocation.
 4. Check `msg`: `version`, no unknown keys and the rules of §2. `domain` equals one of the RP's own domains exactly, with no suffix or wildcard matching. `nonce` was issued by this RP no more than its challenge lifetime ago (RECOMMENDED: 300 seconds, measured on the RP's clock) and is unused; the RP SHOULD also check that it was issued to the same session and for the same `statement`. `issued_at` is not in the future, and the current time is not before `not_before` and not after `expiration_time` if present. These time checks MAY allow at most 60 seconds of clock skew, which is not added to the challenge lifetime. Every value is taken from `msg`; text formatted from it (for example a CAIP-122 message) is for display only and MUST NOT be parsed.
@@ -181,12 +181,13 @@ A longer threat model, with test coverage and the reference implementation's kno
 ## Implementations
 
 - Reference verifier: [contracts/verifier](https://github.com/sayweer/c-sign/tree/main/contracts/verifier).
-- TypeScript library for building, signing and verifying entries: [packages/c-sign](https://github.com/sayweer/c-sign/tree/main/packages/c-sign) (implements v0.0.3).
+- TypeScript library for building, signing and verifying entries: [packages/c-sign](https://github.com/sayweer/c-sign/tree/main/packages/c-sign) (implements v0.0.4).
 - Test vectors: [vectors/c-sign-v1.json](https://github.com/sayweer/c-sign/blob/main/vectors/c-sign-v1.json) (message encoding, entries, signature payloads, OpenZeppelin signing for 0.7.x and 0.8.0, the checks of §6 and the wallet's `domain` of §5).
 - Testnet experiments: [EXPERIMENTS.md](https://github.com/sayweer/c-sign/blob/main/docs/EXPERIMENTS.md).
 
 ## Changelog
 
+- `v0.0.4`: the entry limit is 65536 bytes instead of 16384 (§2, §6 step 1), which three post-quantum signers of one account exceeded.
 - `v0.0.3`: §6 steps 5 and 6 compare the simulation's ledger with the ledger in which the verifier instance last changed; without this, a fake verifier upgraded to the reference Wasm could pass behind a load-balanced RPC. Rules for contracts that call a verifier. §5 item 5 names the SEP-43 methods, including the proposed `submitOperations`. CAP-90 added to the open items.
 - `v0.0.2`: §4 item 5 describes the OpenZeppelin auth digest of stellar-accounts 0.7.x and 0.8.0. After a threat model: `valid` means the account's rules accept the call, signatures are bearer credentials and delegated signers are out of scope; wallet requirements cover origin sources, generic signing paths and message-signing rules; `domain`, characters, entry size, `inconclusive`, error matching, clock skew, Wasm-only verifier executables (CAP-85) and third-party verification are specified.
 - `v0.0.1`: Initial draft.

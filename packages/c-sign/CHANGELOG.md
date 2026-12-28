@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Follows [SPEC v0.0.4](https://github.com/sayweer/c-sign/blob/main/docs/SPEC.md).
+
+### Changed
+
+- Entries may be up to 65536 bytes (`MAX_ENTRY_XDR_BYTES`, 16384 before). Accounts with several post-quantum (ML-DSA) signers produce entries larger than the old limit, and their signatures were `invalid`.
+
 ## 0.3.0
 
 First release on npm. Follows [SPEC v0.0.3](https://github.com/sayweer/c-sign/blob/main/docs/SPEC.md).

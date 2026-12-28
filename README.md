@@ -10,7 +10,7 @@ No transaction. No fee. The account's own rules decide.
 [![CI](https://github.com/sayweer/c-sign/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sayweer/c-sign/actions/workflows/ci.yml)
 [![Testnet conformance](https://github.com/sayweer/c-sign/actions/workflows/testnet.yml/badge.svg?branch=main)](https://github.com/sayweer/c-sign/actions/workflows/testnet.yml)
 [![npm](https://img.shields.io/npm/v/stellar-c-sign?label=npm&color=0b7a55)](https://www.npmjs.com/package/stellar-c-sign)
-[![Spec](https://img.shields.io/badge/draft%20SEP-v0.0.3-0b7a55)](docs/SPEC.md)
+[![Spec](https://img.shields.io/badge/draft%20SEP-v0.0.4-0b7a55)](docs/SPEC.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 [Live demo](https://c-sign-demo.vercel.app) · [Specification](docs/SPEC.md) · [Library docs](packages/c-sign/README.md) · [Quickstart](examples/quickstart) · [Next.js example](examples/nextjs) · [SEP discussion](https://github.com/stellar/stellar-protocol/discussions/2045)

@@ -41,7 +41,7 @@ const ED25519_VERIFIER = contractId("c-sign vector ed25519 verifier");
 const DOMAIN = "demo.c-sign.dev";
 const ISSUED_AT = 1_790_000_000;
 const EXPIRATION_LEDGER = 1_000_000;
-const SPEC_VERSION = "0.0.3";
+const SPEC_VERSION = "0.0.4";
 
 const KEY_SEEDS = [1, 2, 3].map((n) => `c-sign test key ${n}`);
 const KEYS: OzEd25519Key[] = KEY_SEEDS.map((seed) => ({
@@ -250,8 +250,8 @@ function structural() {
     { name: "malformed_xdr", description: "Not a base64 XDR SorobanAuthorizationEntry", signature: "bm90LXhkcg==", context, step: "decode" },
     {
       name: "oversized_signature",
-      description: "Well-formed entry of 16388 bytes: its base64 is longer than 21848 characters, rejected before decoding",
-      signature: encodeEntry(rawEntry({ ...MINIMAL, resources: [`https://demo.c-sign.dev/${"a".repeat(15960)}`] })),
+      description: "Well-formed entry of 65540 bytes: its base64 is longer than 87384 characters, rejected before decoding",
+      signature: encodeEntry(rawEntry({ ...MINIMAL, resources: [`https://demo.c-sign.dev/${"a".repeat(65112)}`] })),
       context,
       step: "decode",
     },
