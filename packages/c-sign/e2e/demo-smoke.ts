@@ -16,42 +16,12 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {})
   fetch(`${BASE}${path}`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 
 async function main() {
-  // 1. Deploy an OpenZeppelin account through the relay. A throwaway deployer
-  //    signs the create-contract entry; the relay's sponsor only pays.
-  const deployer = await fundedKeypair();
-  const key = ed25519Key();
-  const op = Operation.createCustomContract({
-    address: Address.fromString(deployer.publicKey()),
-    wasmHash: Buffer.from(OZ_ACCOUNT_WASM, "hex"),
-    salt: Buffer.from(Keypair.random().rawPublicKey()),
-    constructorArgs: [xdr.ScVal.scvVec([ozEd25519Signer(key)]), xdr.ScVal.scvMap([])],
-  });
-  const probe = new TransactionBuilder(await server.getAccount(deployer.publicKey()), { fee: "100", networkPassphrase })
-    .addOperation(op)
-    .setTimeout(60)
-    .build();
-  const sim = await server.simulateTransaction(probe);
-  if (!rpc.Api.isSimulationSuccess(sim)) throw new Error("deploy simulation failed");
-  const func = probe.operations[0].type === "invokeHostFunction" ? (probe.operations[0] as Operation.InvokeHostFunction).func : null;
-  const authEntry = sim.result!.auth[0];
-  // The deployer is a G account; the relay refuses source-account credentials, so sign as an address.
-  const addressEntry = new xdr.SorobanAuthorizationEntry({
-    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
-      new xdr.SorobanAddressCredentials({
-        address: Address.fromString(deployer.publicKey()).toScAddress(),
-        nonce: BigInt(Date.now()),
-        signatureExpirationLedger: 0,
-        signature: xdr.ScVal.scvVoid(),
-      }),
-    ),
-    rootInvocation: authEntry!.rootInvocation,
-  });
-  const signed = await authorizeEntry(addressEntry, deployer, sim.latestLedger + 100, networkPassphrase);
-  const relay = await post("/api/relay", { func: func!.toXdr("base64"), auth: [signed.toXdr("base64")] });
-  const relayBody = (await relay.json()) as { success: boolean; data?: { hash: string }; error?: string };
-  check("relay deploys an OpenZeppelin account", relay.ok && relayBody.success, relayBody.error ?? relayBody.data?.hash);
-  const tx = await server.getTransaction(relayBody.data!.hash);
-  const account = tx.status === "SUCCESS" && tx.returnValue ? Address.fromScVal(tx.returnValue).toString() : "";
+  // 1. Deploy two OpenZeppelin accounts through the relay at the same time.
+  //    Both requests start from the same sponsor sequence number; the relay retries the loser.
+  const [first, second] = await Promise.all([deployThroughRelay(), deployThroughRelay()]);
+  check("relay deploys an OpenZeppelin account", first.ok, first.detail);
+  check("a parallel deployment also succeeds", second.ok, second.detail);
+  const { account, key } = first;
   check("deployed account id", account.startsWith("C"), account);
 
   // 2. The relay refuses anything outside its allowlist.
@@ -101,6 +71,48 @@ async function main() {
 
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll demo checks passed");
   process.exit(failures ? 1 : 0);
+}
+
+/** Deploys an OpenZeppelin account through the relay. A throwaway deployer signs the create-contract entry; the relay's sponsor only pays. */
+async function deployThroughRelay() {
+  const deployer = await fundedKeypair();
+  const key = ed25519Key();
+  const op = Operation.createCustomContract({
+    address: Address.fromString(deployer.publicKey()),
+    wasmHash: Buffer.from(OZ_ACCOUNT_WASM, "hex"),
+    salt: Buffer.from(Keypair.random().rawPublicKey()),
+    constructorArgs: [xdr.ScVal.scvVec([ozEd25519Signer(key)]), xdr.ScVal.scvMap([])],
+  });
+  const probe = new TransactionBuilder(await server.getAccount(deployer.publicKey()), { fee: "100", networkPassphrase })
+    .addOperation(op)
+    .setTimeout(60)
+    .build();
+  const sim = await server.simulateTransaction(probe);
+  if (!rpc.Api.isSimulationSuccess(sim)) throw new Error("deploy simulation failed");
+  const func = probe.operations[0].type === "invokeHostFunction" ? (probe.operations[0] as Operation.InvokeHostFunction).func : null;
+  const authEntry = sim.result!.auth[0];
+  // The deployer is a G account; the relay refuses source-account credentials, so sign as an address.
+  const addressEntry = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({
+        address: Address.fromString(deployer.publicKey()).toScAddress(),
+        nonce: BigInt(Date.now()),
+        signatureExpirationLedger: 0,
+        signature: xdr.ScVal.scvVoid(),
+      }),
+    ),
+    rootInvocation: authEntry!.rootInvocation,
+  });
+  const signed = await authorizeEntry(addressEntry, deployer, sim.latestLedger + 100, networkPassphrase);
+  const relay = await post("/api/relay", { func: func!.toXdr("base64"), auth: [signed.toXdr("base64")] });
+  const body = (await relay.json()) as { success: boolean; data?: { hash: string }; error?: string };
+  const ok = relay.ok && body.success;
+  let account = "";
+  if (ok) {
+    const tx = await server.getTransaction(body.data!.hash);
+    account = tx.status === "SUCCESS" && tx.returnValue ? Address.fromScVal(tx.returnValue).toString() : "";
+  }
+  return { ok, detail: body.error ?? body.data?.hash ?? "", account, key };
 }
 
 main().catch((e) => {
