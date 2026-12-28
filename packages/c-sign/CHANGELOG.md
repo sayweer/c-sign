@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 Follows [SPEC v0.0.4](https://github.com/sayweer/c-sign/blob/main/docs/SPEC.md).
 
